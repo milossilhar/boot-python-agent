@@ -1,4 +1,4 @@
-# calculator/tests.py
+# test_get_files_info.py
 
 import unittest
 

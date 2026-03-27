@@ -1,5 +1,24 @@
 import os
 
+from google.genai import types
+
+schema_write_file = types.FunctionDeclaration(
+    name="write_file",
+    description="Writes content to specific file, if file does not exist it creates it",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "file_path": types.Schema(
+                type=types.Type.STRING,
+                description="File path to write content to, relative to the working directory",
+            ),
+            'content': types.Schema(
+                type=types.Type.STRING,
+                description="Content to write to file",
+            )
+        },
+    ),
+)
 
 def write_file(work_dir, file_path, content):
     try:

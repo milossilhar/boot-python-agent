@@ -5,7 +5,7 @@ from google.genai import types
 
 from argparse import ArgumentParser
 
-from functions import available_functions
+from lib import available_functions, call_function
 from prompts import system_prompt
 
 load_dotenv()
@@ -21,7 +21,7 @@ args = parser.parse_args()
 messages = [types.Content(role="user", parts=[types.Part(text=args.user_prompt)])]
 
 res = client.models.generate_content(
-    model="gemini-2.5-flash",
+    model="gemini-2.5-flash-lite",
     contents=messages,
     config=types.GenerateContentConfig(
         tools=[available_functions],
@@ -35,7 +35,21 @@ if args.verbose:
     print(f"Response tokens: {res.usage_metadata.candidates_token_count}")
 
 if res.function_calls is not None and len(res.function_calls) > 0:
+    function_results = []
     for function_call in res.function_calls:
-        print(f"Calling function: {function_call.name}({function_call.args})")
+        function_call_result = call_function(function_call, verbose=args.verbose)
+
+        if function_call_result.parts is None or len(function_call_result.parts) == 0:
+            raise Exception("Function call returned no content")
+
+        if function_call_result.parts[0].function_response is None:
+            raise Exception("Function call returned no content")
+        if function_call_result.parts[0].function_response.response is None:
+            raise Exception("Function call returned no content")
+
+        function_results.append(function_call_result.parts[0].function_response.response)
+
+        if args.verbose:
+            print(f"-> {function_call_result.parts[0].function_response.response}")
 else:
     print(res.text)
